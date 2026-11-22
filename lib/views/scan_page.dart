@@ -25,10 +25,13 @@ class _ScanPageState extends State<ScanPage> {
     _dialogShowing = true;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
+      final isQr = pending.format.toLowerCase().contains('qr');
       final name = await showDialog<String>(
         context: context,
         builder: (context) => NameInputDialog(
-          title: 'Name this ${pending.format}',
+          title: isQr
+              ? 'QR code recognition was successful'
+              : 'Barcode recognition was successful',
           initialName: pending.format,
         ),
       );
