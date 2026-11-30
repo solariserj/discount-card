@@ -112,6 +112,9 @@ class _HomePageState extends State<HomePage> {
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       textAlign: TextAlign.center,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -275,7 +278,10 @@ class _StorageObjectTile extends StatelessWidget {
                   child: const Icon(Icons.drag_indicator),
                 )
               : Icon(_iconFor(object)),
-          title: Text(object.name),
+          title: Text(
+            object.name,
+            style: const TextStyle(fontWeight: FontWeight.bold),
+          ),
           subtitle: Text(
             object.data,
             maxLines: 1,
