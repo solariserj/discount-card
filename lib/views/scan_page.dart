@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:camera_app/viewmodels/scan_view_model.dart';
 import 'package:camera_app/widgets/name_input_dialog.dart';
 import 'package:image_picker/image_picker.dart';
@@ -18,6 +20,7 @@ class ScanPage extends StatefulWidget {
 class _ScanPageState extends State<ScanPage> {
   bool _dialogShowing = false;
   bool _analyzingImage = false;
+  String? _pickedImagePath;
 
   void _maybeShowNameDialog(ScanViewModel vm) {
     final pending = vm.pendingScan;
@@ -26,6 +29,7 @@ class _ScanPageState extends State<ScanPage> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       final isQr = pending.format.toLowerCase().contains('qr');
+      String? selectedColor;
       final name = await showDialog<String>(
         context: context,
         builder: (context) => NameInputDialog(
@@ -33,6 +37,8 @@ class _ScanPageState extends State<ScanPage> {
               ? 'QR code recognition was successful'
               : 'Barcode recognition was successful',
           initialName: pending.format,
+          showColorPicker: true,
+          onSchemeChanged: (id) => selectedColor = id,
         ),
       );
       _dialogShowing = false;
@@ -40,7 +46,10 @@ class _ScanPageState extends State<ScanPage> {
       if (name == null) {
         context.read<ScanViewModel>().cancelPendingScan();
       } else {
-        await context.read<ScanViewModel>().confirmScan(name);
+        await context.read<ScanViewModel>().confirmScan(
+          name,
+          color: selectedColor,
+        );
         if (mounted) Navigator.of(context).pop();
       }
     });
@@ -53,6 +62,7 @@ class _ScanPageState extends State<ScanPage> {
       final picker = widget.imagePicker ?? ImagePicker();
       final file = await picker.pickImage(source: ImageSource.gallery);
       if (file == null || !mounted) return;
+      setState(() => _pickedImagePath = file.path);
       final found = await context.read<ScanViewModel>().analyzeImage(file.path);
       if (!found && mounted) {
         await showDialog<void>(
@@ -74,7 +84,12 @@ class _ScanPageState extends State<ScanPage> {
       // When a code is found, analyzeImage sets pendingScan and the
       // name dialog is shown by _maybeShowNameDialog on the next build.
     } finally {
-      if (mounted) setState(() => _analyzingImage = false);
+      if (mounted) {
+        setState(() {
+          _analyzingImage = false;
+          _pickedImagePath = null;
+        });
+      }
     }
   }
 
@@ -102,36 +117,46 @@ class _ScanPageState extends State<ScanPage> {
       body: Column(
         children: [
           Expanded(
-            child: Stack(
-              children: [
-                MobileScanner(
-                  controller: vm.controller,
-                  onDetect: vm.handleDetection,
-                ),
-                Align(
-                  alignment: Alignment.bottomCenter,
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: FloatingActionButton.extended(
-                      key: const Key('library_button'),
-                      onPressed: _analyzingImage ? null : _pickImageFromLibrary,
-                      icon: _analyzingImage
-                          ? const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : const Icon(Icons.photo_library),
-                      label: const Text('Photo from library'),
-                      shape: const StadiumBorder(),
-                    ),
+            child: _pickedImagePath != null
+                ? Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Image.file(File(_pickedImagePath!), fit: BoxFit.cover),
+                      const Center(child: CircularProgressIndicator()),
+                    ],
+                  )
+                : Stack(
+                    children: [
+                      MobileScanner(
+                        controller: vm.controller,
+                        onDetect: vm.handleDetection,
+                      ),
+                      Align(
+                        alignment: Alignment.bottomCenter,
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: FloatingActionButton.extended(
+                            key: const Key('library_button'),
+                            onPressed: _analyzingImage
+                                ? null
+                                : _pickImageFromLibrary,
+                            icon: _analyzingImage
+                                ? const SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : const Icon(Icons.photo_library),
+                            label: const Text('Scan QR/Barcode from Library'),
+                            shape: const StadiumBorder(),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-              ],
-            ),
           ),
           Container(
             width: double.infinity,

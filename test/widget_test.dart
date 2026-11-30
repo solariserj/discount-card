@@ -63,10 +63,10 @@ void main() {
     expect(cellText('ean13'), findsOneWidget);
     expect(cellText('5901234123457'), findsOneWidget);
 
-    // Favorite pad shows the first (most recent) record.
+    // Favorite pad shows the first record in the list.
     expect(
       tester.widget<Text>(find.byKey(const Key('favorite_name'))).data,
-      'ean13',
+      'qrCode',
     );
     expect(find.byKey(const Key('favorite_barcode')), findsOneWidget);
   });

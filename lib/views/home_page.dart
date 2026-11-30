@@ -59,7 +59,7 @@ class _HomePageState extends State<HomePage> {
             child: Consumer<StorageViewModel>(
               builder: (context, vm, _) {
                 if (vm.objects.isEmpty) return const SizedBox.shrink();
-                final favorite = vm.objects.last;
+                final favorite = vm.objects.first;
                 final kind = favorite.format.isNotEmpty
                     ? favorite.format
                     : favorite.name;

@@ -75,8 +75,9 @@ class ScanViewModel extends ChangeNotifier {
   }
 
   /// Saves [pendingScan] under [name] (empty names fall back to the format
-  /// name) and clears the pending state.
-  Future<void> confirmScan(String name) async {
+  /// name) and clears the pending state. [color] optionally selects the
+  /// card color scheme; otherwise a random one is assigned.
+  Future<void> confirmScan(String name, {String? color}) async {
     final pending = pendingScan;
     if (pending == null) return;
     final trimmed = name.trim();
@@ -86,7 +87,7 @@ class ScanViewModel extends ChangeNotifier {
       name: trimmed.isEmpty ? pending.format : trimmed,
       data: pending.value,
       format: pending.format,
-      color: schemes[_random.nextInt(schemes.length)].id,
+      color: color ?? schemes[_random.nextInt(schemes.length)].id,
     );
     try {
       await _storage.save(object);
