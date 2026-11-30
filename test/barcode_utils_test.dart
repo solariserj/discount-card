@@ -70,6 +70,24 @@ void main() {
       expect(legacy.runtimeType, direct.runtimeType);
     });
 
+    test('itf14 format renders via tolerant ITF encoder', () {
+      final object = barcodeFor(
+        const StorageObject(
+          id: '1',
+          name: 'case',
+          data: '12345678901234',
+          format: 'itf14',
+        ),
+      );
+
+      // Strict Barcode.itf14() rejects this checksum; the tolerant ITF
+      // encoder must still produce bars.
+      expect(
+        () => object.make('12345678901234', width: 200, height: 80).toList(),
+        returnsNormally,
+      );
+    });
+
     test('unknown names fall back to QR code', () {
       final custom = barcodeFor(
         const StorageObject(id: '1', name: 'My label', data: 'anything'),

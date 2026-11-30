@@ -33,7 +33,9 @@ Barcode barcodeFor(StorageObject object) {
     case 'aztec':
       return Barcode.aztec();
     case 'itf14':
-      return Barcode.itf14();
+      // Plain ITF renders the same bars without enforcing the ITF-14
+      // checksum/length rules, so scanned values always display.
+      return Barcode.itf();
     case 'qrCode':
     case 'microQrCode':
     default:
