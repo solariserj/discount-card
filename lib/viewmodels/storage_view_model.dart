@@ -12,7 +12,7 @@ class StorageViewModel extends ChangeNotifier {
 
   final StorageService _storage;
 
-  /// Saved objects, most recent first.
+  /// Saved objects in storage order; newly saved records appear at the end.
   List<StorageObject> objects = <StorageObject>[];
   bool isLoading = true;
 
@@ -34,7 +34,7 @@ class StorageViewModel extends ChangeNotifier {
     isLoading = true;
     notifyListeners();
     final all = await _storage.getAll();
-    objects = all.reversed.toList();
+    objects = List.of(all);
     isLoading = false;
     notifyListeners();
   }
@@ -53,7 +53,7 @@ class StorageViewModel extends ChangeNotifier {
     final item = objects.removeAt(oldIndex);
     objects.insert(newIndex, item);
     notifyListeners();
-    await _storage.saveAll(objects.reversed.toList());
+    await _storage.saveAll(List.of(objects));
   }
 
   /// Renames the object with [id] and optionally changes its color scheme;

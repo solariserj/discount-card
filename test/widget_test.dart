@@ -232,6 +232,33 @@ void main() {
     expect(find.byKey(const Key('name_field')), findsNothing);
   });
 
+  testWidgets('favorite pad blurs while barcode dialog is open', (
+    tester,
+  ) async {
+    final storage = InMemoryStorageService();
+    await storage.save(
+      const StorageObject(id: '1', name: 'qrCode', data: 'https://a.dev'),
+    );
+
+    await tester.pumpWidget(buildApp(storage: storage));
+    await tester.pumpAndSettle();
+
+    bool favoriteBlurred() => tester
+        .widgetList<ImageFiltered>(find.byType(ImageFiltered))
+        .any((f) => f.enabled);
+
+    expect(favoriteBlurred(), isFalse);
+
+    await tester.tap(cellText('qrCode'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('barcode_dialog')), findsOneWidget);
+    expect(favoriteBlurred(), isTrue);
+
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+    expect(favoriteBlurred(), isFalse);
+  });
+
   testWidgets('barcode dialog does not open in edit mode', (tester) async {
     final storage = InMemoryStorageService();
     await storage.save(

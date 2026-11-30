@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:camera_app/models/card_color_scheme.dart';
 import 'package:camera_app/models/storage_object.dart';
 import 'package:camera_app/viewmodels/scan_view_model.dart';
@@ -9,8 +11,16 @@ import 'package:camera_app/utils/barcode_utils.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-class HomePage extends StatelessWidget {
+class HomePage extends StatefulWidget {
   const HomePage({super.key});
+
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  /// Whether the barcode dialog is open; blurs the favorite pad meanwhile.
+  bool _favoriteBlurred = false;
 
   Future<void> _openScanner(BuildContext context) async {
     context.read<StorageViewModel>().exitEditMode();
@@ -43,68 +53,96 @@ class HomePage extends StatelessWidget {
             ),
           ),
           const Divider(height: 1),
-          Consumer<StorageViewModel>(
-            builder: (context, vm, _) {
-              if (vm.objects.isEmpty) return const SizedBox.shrink();
-              final favorite = vm.objects.first;
-              final kind = favorite.format.isNotEmpty
-                  ? favorite.format
-                  : favorite.name;
-              final isQr = kind.toLowerCase().contains('qr');
-              return Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                child: Container(
-                  height: isQr ? 170 : 120,
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context)
-                        .colorScheme
-                        .surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(12),
+          ImageFiltered(
+            enabled: _favoriteBlurred,
+            imageFilter: ui.ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+            child: Consumer<StorageViewModel>(
+              builder: (context, vm, _) {
+                if (vm.objects.isEmpty) return const SizedBox.shrink();
+                final favorite = vm.objects.last;
+                final kind = favorite.format.isNotEmpty
+                    ? favorite.format
+                    : favorite.name;
+                final isQr = kind.toLowerCase().contains('qr');
+                return Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 8,
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Transform.translate(
-                        offset: const Offset(0, -2),
-                        child: Row(
-                          children: [
-                            const Text(
-                              'Favorite',
-                              style: TextStyle(fontWeight: FontWeight.bold),
-                            ),
-                            const Spacer(),
-                            Flexible(
-                              child: Text(
-                                favorite.name,
-                                key: const Key('favorite_name'),
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 30),
-                          child: Center(
-                            child: BarcodeWidget(
-                              key: const Key('favorite_barcode'),
-                              barcode: barcodeFor(favorite),
-                              data: favorite.data,
-                              drawText: false,
-                              height: isQr ? 120 : 64,
-                              errorBuilder: (context, error) =>
-                                  const SizedBox(),
+                  child: Container(
+                    height: isQr ? 170 : 120,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context)
+                          .colorScheme
+                          .surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: LayoutBuilder(
+                      builder: (context, constraints) => Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Transform.translate(
+                            offset: const Offset(0, -2),
+                            child: Row(
+                              children: [
+                                const Text(
+                                  'Favorite',
+                                  style: TextStyle(fontWeight: FontWeight.bold),
+                                ),
+                                const Spacer(),
+                                ConstrainedBox(
+                                  constraints: BoxConstraints.tightFor(
+                                    width: constraints.maxWidth * 0.6,
+                                  ),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 40,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: CardColorScheme.fromId(
+                                        favorite.color,
+                                      ).color,
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Text(
+                                      favorite.name,
+                                      key: const Key('favorite_name'),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      textAlign: TextAlign.center,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                        ),
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 30,
+                              ),
+                              child: Center(
+                                child: BarcodeWidget(
+                                  key: const Key('favorite_barcode'),
+                                  barcode: barcodeFor(favorite),
+                                  data: favorite.data,
+                                  drawText: false,
+                                  height: isQr ? 120 : 64,
+                                  errorBuilder: (context, error) =>
+                                      const SizedBox(),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
-                ),
-              );
-            },
+                );
+              },
+            ),
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -150,6 +188,8 @@ class HomePage extends StatelessWidget {
                       onDelete: () => vm.delete(object.id),
                       onRename: (newName, color) =>
                           vm.rename(object.id, newName, color: color),
+                      onDialogVisibilityChanged: (visible) =>
+                          setState(() => _favoriteBlurred = visible),
                     );
                   },
                 );
@@ -170,6 +210,7 @@ class _StorageObjectTile extends StatelessWidget {
     required this.editing,
     required this.onDelete,
     required this.onRename,
+    this.onDialogVisibilityChanged,
   });
 
   final StorageObject object;
@@ -177,6 +218,7 @@ class _StorageObjectTile extends StatelessWidget {
   final bool editing;
   final VoidCallback onDelete;
   final void Function(String name, String? color) onRename;
+  final ValueChanged<bool>? onDialogVisibilityChanged;
 
   /// Icon matching the scanned code type: QR-style glyphs for QR codes and
   /// other 2D symbologies, a barcode glyph for 1D barcodes.
@@ -208,10 +250,11 @@ class _StorageObjectTile extends StatelessWidget {
   }
 
   void _showBarcodeDialog(BuildContext context) {
+    onDialogVisibilityChanged?.call(true);
     showDialog<void>(
       context: context,
       builder: (context) => _BarcodeDialog(object: object),
-    );
+    ).whenComplete(() => onDialogVisibilityChanged?.call(false));
   }
 
   @override

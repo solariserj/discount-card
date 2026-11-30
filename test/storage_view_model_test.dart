@@ -23,8 +23,8 @@ void main() {
       vm.dispose();
     });
 
-    test('loads objects newest first', () {
-      expect(vm.objects.map((o) => o.id), ['3', '2', '1']);
+    test('loads objects in storage order, newest last', () {
+      expect(vm.objects.map((o) => o.id), ['1', '2', '3']);
       expect(vm.isLoading, isFalse);
     });
 
@@ -50,24 +50,22 @@ void main() {
     });
 
     test('reorderItems reorders display list and persists', () async {
-      // Display order is [3, 2, 1]. Move index 0 ('3') to index 2.
+      // Display order is [1, 2, 3]. Move index 0 ('1') to index 2.
       await vm.reorderItems(0, 2);
 
-      expect(vm.objects.map((o) => o.id), ['2', '1', '3']);
-
-      final stored = await storage.getAll();
-      expect(stored.map((o) => o.id), ['3', '1', '2']);
+      expect(vm.objects.map((o) => o.id), ['2', '3', '1']);
+      expect((await storage.getAll()).map((o) => o.id), ['2', '3', '1']);
     });
 
     test('reorderItems ignores invalid indices', () async {
       await vm.reorderItems(-1, 0);
       await vm.reorderItems(0, 99);
-      expect(vm.objects.map((o) => o.id), ['3', '2', '1']);
+      expect(vm.objects.map((o) => o.id), ['1', '2', '3']);
     });
 
     test('delete removes object and refreshes', () async {
       await vm.delete('2');
-      expect(vm.objects.map((o) => o.id), ['3', '1']);
+      expect(vm.objects.map((o) => o.id), ['1', '3']);
     });
 
     test('rename updates name and keeps data', () async {
