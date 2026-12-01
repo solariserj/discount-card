@@ -40,7 +40,12 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Discount Card App')),
+      appBar: AppBar(
+        title: const Text(
+          'Discount Card App',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+      ),
       body: Column(
         children: [
           Padding(
@@ -309,12 +314,19 @@ class _BarcodeDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     return AlertDialog(
       key: const Key('barcode_dialog'),
-      title: Text(
-        object.name,
-        key: const Key('barcode_name'),
-        style: Theme.of(context).textTheme.titleLarge
-            ?.copyWith(fontWeight: FontWeight.bold),
-        textAlign: TextAlign.center,
+      title: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 6),
+        decoration: BoxDecoration(
+          color: CardColorScheme.fromId(object.color).color,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Text(
+          object.name,
+          key: const Key('barcode_name'),
+          style: Theme.of(context).textTheme.titleLarge
+              ?.copyWith(fontWeight: FontWeight.bold),
+          textAlign: TextAlign.center,
+        ),
       ),
       content: Column(
         mainAxisSize: .min,

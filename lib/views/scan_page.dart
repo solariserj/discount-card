@@ -100,7 +100,10 @@ class _ScanPageState extends State<ScanPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Scan QR / Barcode'),
+        title: const Text(
+          'Scan QR / Barcode',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
         actions: [
           IconButton(
             key: const Key('torch_button'),
