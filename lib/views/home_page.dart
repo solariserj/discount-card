@@ -80,12 +80,14 @@ class _HomePageState extends State<HomePage> {
                     decoration: BoxDecoration(
                       color: Theme.of(context)
                           .colorScheme
-                          .surfaceContainerHighest,
+                          .surfaceContainerHighest
+                          .withValues(alpha: 0.5),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: LayoutBuilder(
                       builder: (context, constraints) => Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: 5,
                         children: [
                           Transform.translate(
                             offset: const Offset(0, -2),
@@ -109,7 +111,9 @@ class _HomePageState extends State<HomePage> {
                                       color: CardColorScheme.fromId(
                                         favorite.color,
                                       ).color,
+                                      border: Border.all(color: Colors.blue, width: 3),
                                       borderRadius: BorderRadius.circular(8),
+                          
                                     ),
                                     child: Text(
                                       favorite.name,
@@ -183,7 +187,8 @@ class _HomePageState extends State<HomePage> {
                 }
                 return ReorderableListView.builder(
                   buildDefaultDragHandles: false,
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
                   itemCount: vm.objects.length,
                   onReorderItem: vm.reorderItems,
                   itemBuilder: (context, index) {
@@ -192,6 +197,7 @@ class _HomePageState extends State<HomePage> {
                       key: Key('scan_${object.id}'),
                       object: object,
                       index: index,
+                      isFirst: index == 0,
                       editing: vm.isEditing,
                       onDelete: () => vm.delete(object.id),
                       onRename: (newName, color) =>
@@ -215,6 +221,7 @@ class _StorageObjectTile extends StatelessWidget {
     super.key,
     required this.object,
     required this.index,
+    required this.isFirst,
     required this.editing,
     required this.onDelete,
     required this.onRename,
@@ -223,6 +230,7 @@ class _StorageObjectTile extends StatelessWidget {
 
   final StorageObject object;
   final int index;
+  final bool isFirst;
   final bool editing;
   final VoidCallback onDelete;
   final void Function(String name, String? color) onRename;
@@ -265,42 +273,61 @@ class _StorageObjectTile extends StatelessWidget {
     ).whenComplete(() => onDialogVisibilityChanged?.call(false));
   }
 
+  Widget _buildTile(BuildContext context) {
+    return ListTile(
+      onTap: editing
+          ? () => _showRenameDialog(context)
+          : () => _showBarcodeDialog(context),
+      leading: editing
+          ? ReorderableDragStartListener(
+              index: index,
+              child: const Icon(Icons.drag_indicator),
+            )
+          : Icon(_iconFor(object)),
+      title: Text(
+        object.name,
+        style: const TextStyle(fontWeight: FontWeight.bold),
+      ),
+      subtitle: Text(object.data, maxLines: 1, overflow: TextOverflow.ellipsis),
+      trailing: editing
+          ? IconButton(
+              key: Key('delete_${object.id}'),
+              icon: const Icon(Icons.delete_outline),
+              onPressed: onDelete,
+            )
+          : null,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
+    Widget card = Padding(
+      padding: EdgeInsets.symmetric(vertical: 2, horizontal: !isFirst ? 6 : 0),
       child: Material(
         color: CardColorScheme.fromId(object.color).color,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        clipBehavior: Clip.antiAlias,
-        child: ListTile(
-          onTap: editing
-              ? () => _showRenameDialog(context)
-              : () => _showBarcodeDialog(context),
-          leading: editing
-              ? ReorderableDragStartListener(
-                  index: index,
-                  child: const Icon(Icons.drag_indicator),
-                )
-              : Icon(_iconFor(object)),
-          title: Text(
-            object.name,
-            style: const TextStyle(fontWeight: FontWeight.bold),
-          ),
-          subtitle: Text(
-            object.data,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          trailing: editing
-              ? IconButton(
-                  key: Key('delete_${object.id}'),
-                  icon: const Icon(Icons.delete_outline),
-                  onPressed: onDelete,
-                )
-              : null,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(isFirst ? 10 : 12),
+          side: isFirst
+              ? const BorderSide(color: Colors.red, width: 2)
+              : BorderSide.none,
         ),
+        clipBehavior: Clip.antiAlias,
+        child: isFirst
+            ? Padding(
+                padding: const EdgeInsets.symmetric(vertical: 5),
+                child: _buildTile(context),
+              )
+            : _buildTile(context),
       ),
+    );
+    if (!isFirst) return card;
+    return Container(
+      decoration: BoxDecoration(
+        border: Border.all(color: Colors.blue, width: 3),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
+      child: card,
     );
   }
 }
