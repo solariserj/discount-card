@@ -100,6 +100,7 @@ class _ScanPageState extends State<ScanPage> {
 
     return Scaffold(
       appBar: AppBar(
+        backgroundColor: const Color.fromARGB(128, 140, 180, 80),
         title: const Text(
           'Scan QR / Barcode',
           style: TextStyle(fontWeight: FontWeight.bold),

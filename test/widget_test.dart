@@ -34,7 +34,7 @@ void main() {
     expect(find.byKey(const Key('scan_button')), findsOneWidget);
     expect(find.text('Scan QR / Barcode'), findsOneWidget);
     expect(find.text('Take Photo'), findsNothing);
-    expect(find.text('Discount Card App'), findsWidgets);
+    expect(find.text('Your Discount Cards'), findsWidgets);
   });
 
   testWidgets('shows empty state when there are no saved scans', (

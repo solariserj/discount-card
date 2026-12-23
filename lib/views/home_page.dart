@@ -41,21 +41,36 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        backgroundColor: const Color.fromARGB(128, 140, 180, 80),
         title: const Text(
-          'Discount Card App',
+          'Your Discount Cards',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
       ),
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: FilledButton.icon(
-              key: const Key('scan_button'),
-              onPressed: () => _openScanner(context),
-              icon: const Icon(Icons.qr_code_scanner),
-              label: const Text('Scan QR / Barcode'),
-            ),
+          Consumer<StorageViewModel>(
+            builder: (context, vm, _) {
+              final crowded = vm.objects.length > 4;
+              return Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: crowded ? 6 : 16,
+                ),
+                child: FilledButton.icon(
+                  key: const Key('scan_button'),
+                  onPressed: () => _openScanner(context),
+                  icon: const Icon(Icons.qr_code_scanner),
+                  label: const Text('Scan QR / Barcode'),
+                  style: crowded
+                      ? FilledButton.styleFrom(
+                          minimumSize: const Size(0, 34),
+                          textStyle: const TextStyle(fontSize: 11),
+                        )
+                      : null,
+                ),
+              );
+            },
           ),
           const Divider(height: 1),
           ImageFiltered(
@@ -111,9 +126,11 @@ class _HomePageState extends State<HomePage> {
                                       color: CardColorScheme.fromId(
                                         favorite.color,
                                       ).color,
-                                      border: Border.all(color: Colors.blue, width: 3),
+                                      border: Border.all(
+                                        color: Colors.blue,
+                                        width: 3,
+                                      ),
                                       borderRadius: BorderRadius.circular(8),
-                          
                                     ),
                                     child: Text(
                                       favorite.name,
@@ -157,7 +174,7 @@ class _HomePageState extends State<HomePage> {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Row(
               children: [
                 const Expanded(
